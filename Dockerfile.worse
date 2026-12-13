@@ -1,0 +1,28 @@
+# B3 evidence only: the real Dockerfile with ONE change - the whole build context is
+# copied before the dependencies are installed. Any edit to app.py now invalidates the
+# pip install layer and everything after it.
+FROM python:3.12.12-slim-bookworm AS build
+ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1
+RUN python -m venv --without-pip /opt/venv
+COPY requirements.txt app.py ./
+RUN pip --python /opt/venv/bin/python install -r requirements.txt
+
+FROM python:3.12.12-slim-bookworm AS runtime
+RUN groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
+ && mkdir -p /data \
+ && chown app:app /data
+COPY --from=build /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    GREETING="Hello from the container" \
+    DATA_DIR=/data \
+    PORT=8000
+WORKDIR /app
+COPY --from=build --chown=app:app /app.py .
+USER app
+VOLUME ["/data"]
+EXPOSE 8000
+CMD ["python", "app.py"]

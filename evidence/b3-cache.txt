@@ -1,0 +1,93 @@
+# Same kind of edit as B2: one comment line in app.py changed. Built with Dockerfile.worse.
+$ git diff app.py
+diff --git a/app.py b/app.py
+index d53e05e..edafea9 100644
+--- a/app.py
++++ b/app.py
+@@ -5,7 +5,7 @@ from pathlib import Path
+ 
+ from flask import Flask, jsonify
+ 
+-# Configuration comes from the environment and state lives on disk — the two things a
++# Configuration comes from the environment and state lives on disk -- the two things a
+ # container image cannot hold on its own.
+ GREETING = os.environ.get("GREETING", "Hello from the container")
+ DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
+
+$ docker build --progress=plain -f Dockerfile.worse -t cc-demo:worse .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.worse
+#1 transferring dockerfile: 1.05kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12.12-slim-bookworm
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 163B done
+#3 DONE 0.0s
+
+#4 [build 1/4] FROM docker.io/library/python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c
+#4 resolve docker.io/library/python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.37kB done
+#5 DONE 0.0s
+
+#6 [build 2/4] RUN python -m venv --without-pip /opt/venv
+#6 CACHED
+
+#7 [build 3/4] COPY requirements.txt app.py ./
+#7 DONE 0.1s
+
+#8 [build 4/4] RUN pip --python /opt/venv/bin/python install -r requirements.txt
+#8 2.203 Collecting flask==3.1.0 (from -r requirements.txt (line 1))
+#8 2.246   Downloading flask-3.1.0-py3-none-any.whl.metadata (2.7 kB)
+#8 2.279 Collecting Werkzeug>=3.1 (from flask==3.1.0->-r requirements.txt (line 1))
+#8 2.282   Downloading werkzeug-3.1.9-py3-none-any.whl.metadata (4.1 kB)
+#8 2.293 Collecting Jinja2>=3.1.2 (from flask==3.1.0->-r requirements.txt (line 1))
+#8 2.296   Downloading jinja2-3.1.6-py3-none-any.whl.metadata (2.9 kB)
+#8 2.306 Collecting itsdangerous>=2.2 (from flask==3.1.0->-r requirements.txt (line 1))
+#8 2.308   Downloading itsdangerous-2.2.0-py3-none-any.whl.metadata (1.9 kB)
+#8 2.325 Collecting click>=8.1.3 (from flask==3.1.0->-r requirements.txt (line 1))
+#8 2.327   Downloading click-8.5.1-py3-none-any.whl.metadata (2.6 kB)
+#8 2.334 Collecting blinker>=1.9 (from flask==3.1.0->-r requirements.txt (line 1))
+#8 2.336   Downloading blinker-1.9.0-py3-none-any.whl.metadata (1.6 kB)
+#8 2.389 Collecting MarkupSafe>=2.0 (from Jinja2>=3.1.2->flask==3.1.0->-r requirements.txt (line 1))
+#8 2.392   Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl.metadata (2.7 kB)
+#8 2.401 Downloading flask-3.1.0-py3-none-any.whl (102 kB)
+#8 2.409 Downloading blinker-1.9.0-py3-none-any.whl (8.5 kB)
+#8 2.411 Downloading click-8.5.1-py3-none-any.whl (126 kB)
+#8 2.415 Downloading itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+#8 2.423 Downloading jinja2-3.1.6-py3-none-any.whl (134 kB)
+#8 2.429 Downloading werkzeug-3.1.9-py3-none-any.whl (228 kB)
+#8 2.432 Downloading markupsafe-3.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl (24 kB)
+#8 2.452 Installing collected packages: MarkupSafe, itsdangerous, click, blinker, Werkzeug, Jinja2, flask
+#8 2.930 Successfully installed Jinja2-3.1.6 MarkupSafe-3.0.4 Werkzeug-3.1.9 blinker-1.9.0 click-8.5.1 flask-3.1.0 itsdangerous-2.2.0
+#8 DONE 3.3s
+
+#9 [runtime 2/5] RUN groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app  && mkdir -p /data  && chown app:app /data
+#9 CACHED
+
+#10 [runtime 3/5] COPY --from=build /opt/venv /opt/venv
+#10 DONE 0.1s
+
+#11 [runtime 4/5] WORKDIR /app
+#11 DONE 0.1s
+
+#12 [runtime 5/5] COPY --from=build --chown=app:app /app.py .
+#12 DONE 0.1s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 0.4s done
+#13 exporting manifest sha256:d6e23b8fbe880b374ef376f71b8ca07a23f89366feeb891df3463de325de6ae0 0.0s done
+#13 exporting config sha256:9deb0b474b5cbfca0df3d1967a63ac025fb4a3184979d26df47c76de4cc6f93f 0.0s done
+#13 exporting attestation manifest sha256:38ca0cf139a8125be72f71c124f405a1f1bae61d41109c63f1d61b4369bd3a1d 0.0s done
+#13 exporting manifest list sha256:15cdb057292f2b4d638ed135c1c7de6c2863d9e2b643d02b687af3a1a1a6ba13 0.0s done
+#13 naming to docker.io/library/cc-demo:worse
+#13 naming to docker.io/library/cc-demo:worse done
+#13 unpacking to docker.io/library/cc-demo:worse 0.1s done
+#13 DONE 0.6s
