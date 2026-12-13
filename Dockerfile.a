@@ -1,0 +1,8 @@
+# Build A (evidence only, not deployed): single stage on the FULL python:3.12 base.
+FROM python:3.12.12-bookworm
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -r requirements.txt
+COPY app.py .
+EXPOSE 8000
+CMD ["python", "app.py"]
