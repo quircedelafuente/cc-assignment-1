@@ -1,0 +1,51 @@
+$ docker volume create cc-demo-data
+cc-demo-data
+$ docker run -d --name cc-demo -p 8080:8000 -v cc-demo-data:/data -e GREETING="Hola desde Segovia" cc-demo:c
+bb8af542e1fc2c23685442918aca215db636dfd19e9ef3aa94b154777df8208b
+$ curl -s localhost:8080/
+{"greeting":"Hola desde Segovia","hostname":"bb8af542e1fc"}
+$ curl -s localhost:8080/count
+{"count":1,"stored_in":"/data/counter.json"}
+$ curl -s localhost:8080/count
+{"count":2,"stored_in":"/data/counter.json"}
+$ curl -s localhost:8080/healthz
+{"status":"ok"}
+$ docker exec cc-demo id
+uid=10001(app) gid=10001(app) groups=10001(app)
+$ docker rm -f cc-demo
+cc-demo
+$ docker run -d --name cc-demo -p 8080:8000 -v cc-demo-data:/data cc-demo:c   # no GREETING override this time
+2e7a42f25450edd19d4c149c2b2ac82ceed4440ba691b4a5e7126a9c001cbead
+$ curl -s localhost:8080/
+{"greeting":"Hello from the container","hostname":"2e7a42f25450"}
+$ curl -s localhost:8080/count
+{"count":3,"stored_in":"/data/counter.json"}
+$ docker run -d --name cc-demo-9000 -p 9000:9000 -e PORT=9000 cc-demo:c   # port chosen at run time
+60d1f99bd3cd77deee4e31703818e634bc64aa404eaeb0acec04617336a714e6
+$ curl -s localhost:9000/healthz
+{"status":"ok"}
+$ docker inspect cc-demo:c --format "{{.Config.User}} {{.Config.ExposedPorts}} {{.Config.Volumes}}"
+app map[8000/tcp:{}] map[/data:{}]
+$ docker run --rm --entrypoint sh cc-demo:c -c "ls /opt/venv/bin; ls /opt/venv/lib/python3.12/site-packages"
+Activate.ps1
+activate
+activate.csh
+activate.fish
+flask
+python
+python3
+python3.12
+blinker
+blinker-1.9.0.dist-info
+click
+click-8.5.1.dist-info
+flask
+flask-3.1.0.dist-info
+itsdangerous
+itsdangerous-2.2.0.dist-info
+jinja2
+jinja2-3.1.6.dist-info
+markupsafe
+markupsafe-3.0.4.dist-info
+werkzeug
+werkzeug-3.1.9.dist-info
