@@ -1,0 +1,75 @@
+$ git diff app.py
+diff --git a/app.py b/app.py
+index d53e05e..08fbecf 100644
+--- a/app.py
++++ b/app.py
+@@ -5,7 +5,7 @@ from pathlib import Path
+ 
+ from flask import Flask, jsonify
+ 
+-# Configuration comes from the environment and state lives on disk — the two things a
++# Configuration comes from the environment and state lives on disk - the two things a
+ # container image cannot hold on its own.
+ GREETING = os.environ.get("GREETING", "Hello from the container")
+ DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
+
+$ docker build --progress=plain -t cc-demo:c .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.91kB done
+#1 DONE 0.0s
+
+#2 resolve image config for docker-image://docker.io/docker/dockerfile:1
+#2 DONE 0.4s
+
+#3 docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+#3 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.0s done
+#3 CACHED
+
+#4 [internal] load metadata for docker.io/library/python:3.12.12-slim-bookworm
+#4 DONE 0.4s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 163B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 1.37kB done
+#6 DONE 0.0s
+
+#7 [build 1/4] FROM docker.io/library/python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c
+#7 resolve docker.io/library/python:3.12.12-slim-bookworm@sha256:593bd06efe90efa80dc4eee3948be7c0fde4134606dd40d8dd8dbcade98e669c 0.0s done
+#7 DONE 0.0s
+
+#8 [runtime 2/5] RUN groupadd --system --gid 10001 app  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app  && mkdir -p /data  && chown app:app /data
+#8 CACHED
+
+#9 [build 4/4] RUN pip --python /opt/venv/bin/python install -r requirements.txt
+#9 CACHED
+
+#10 [build 2/4] RUN python -m venv --without-pip /opt/venv
+#10 CACHED
+
+#11 [build 3/4] COPY requirements.txt .
+#11 CACHED
+
+#12 [runtime 3/5] COPY --from=build /opt/venv /opt/venv
+#12 CACHED
+
+#13 [runtime 4/5] WORKDIR /app
+#13 CACHED
+
+#14 [runtime 5/5] COPY --chown=app:app app.py .
+#14 DONE 0.0s
+
+#15 exporting to image
+#15 exporting layers 0.1s done
+#15 exporting manifest sha256:2797429c226d42328e2af9b917586b5e53915367536b75a704c9764bc7d16b87 0.0s done
+#15 exporting config sha256:33fba110584ea044012c0f09ece7af8dc6ab7a94414011664cb67eca8785e30a 0.0s done
+#15 exporting attestation manifest sha256:b529920517d3733bfcd3d3a2c27a35a7faf58b95b134e399a0f383c2383e0d39 0.0s done
+#15 exporting manifest list sha256:0e9f81fbecbece1209a4e6518b35eb54fac310008d7ed194bc81a212922b5e6f 0.0s done
+#15 naming to docker.io/library/cc-demo:c
+#15 naming to docker.io/library/cc-demo:c done
+#15 unpacking to docker.io/library/cc-demo:c 0.0s done
+#15 DONE 0.3s
