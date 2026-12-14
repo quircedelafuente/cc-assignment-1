@@ -1,0 +1,17 @@
+$ az container show -g rg-cc-a1-quirce -n aci-cc-a1 --query "{name:name,state:instanceView.state,image:containers[0].image,ip:ipAddress.ip,ports:ipAddress.ports,cpu:containers[0].resources.requests.cpu,memoryGb:containers[0].resources.requests.memoryInGB,identity:identity.type,registry:imageRegistryCredentials[0].server}" -o json
+{
+  "cpu": 1.0,
+  "identity": "UserAssigned",
+  "image": "crcca1quirce4654.azurecr.io/cc-demo:1.0",
+  "ip": "4.165.207.37",
+  "memoryGb": null,
+  "name": "aci-cc-a1",
+  "ports": [
+    {
+      "port": 8000,
+      "protocol": "TCP"
+    }
+  ],
+  "registry": "crcca1quirce4654.azurecr.io",
+  "state": "Running"
+}

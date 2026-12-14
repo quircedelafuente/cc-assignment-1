@@ -1,0 +1,13 @@
+$ az container show -g rg-cc-a1-quirce -n aci-cc-a1 --query "containers[0].environmentVariables" -o json
+[
+  {
+    "name": "PORT",
+    "secureValue": null,
+    "value": "8000"
+  },
+  {
+    "name": "GREETING",
+    "secureValue": null,
+    "value": null
+  }
+]

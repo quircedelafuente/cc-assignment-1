@@ -1,0 +1,9 @@
+$ az acr repository show-tags -n crcca1quirce4654 --repository cc-demo -o table
+Result
+--------
+1.0
+
+$ az acr repository show -n crcca1quirce4654 --image cc-demo:1.0 -o table
+CreatedTime                  Digest                                                                   LastUpdateTime               Name    Signed
+---------------------------  -----------------------------------------------------------------------  ---------------------------  ------  --------
+2026-12-14T17:28:38.338819Z  sha256:8bff3b5de8414aab8c32e031b11b83cdd27221bf583ac830430c0e6f1c899d1c  2026-12-14T17:28:38.338819Z  1.0     False

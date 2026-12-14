@@ -229,7 +229,99 @@ only the files a step needs right before that step — dependencies before sourc
 
 ## Part C — Azure
 
-PART_C_PLACEHOLDER
+Deployed on 14 December 2026 to my Azure for Students subscription, in `swedencentral`
+(the subscription's policy allows only `germanywestcentral`, `switzerlandnorth`,
+`swedencentral`, `belgiumcentral` and `italynorth`). The resource group was deleted once
+the evidence below was captured.
+
+### Build for the right architecture
+
+My machine is ARM64 and ACI runs `linux/amd64`, so the image pushed to Azure was built for
+that platform. It is the same Dockerfile; only the target changes:
+
+```bash
+docker buildx build --platform linux/amd64 -t cc-demo:1.0-amd64 --load .
+```
+
+### The `az` commands
+
+```bash
+export RG=rg-cc-a1-quirce
+export REGION=swedencentral
+export ACR=crcca1quirce$RANDOM            # was crcca1quirce4654
+
+# Check which regions the subscription permits before choosing one
+az policy assignment list --disable-scope-strict-match \
+  --query "[].{policy:displayName, regions:parameters.listOfAllowedLocations.value}" -o json
+
+az group create -n $RG -l $REGION
+az acr create -g $RG -n $ACR -l $REGION --sku Basic
+
+# Push: a short-lived token from my own az login, never written to the repository
+az acr login -n $ACR
+docker tag cc-demo:1.0-amd64 $ACR.azurecr.io/cc-demo:1.0
+docker push $ACR.azurecr.io/cc-demo:1.0
+az acr repository show-tags -n $ACR --repository cc-demo -o table
+
+# Pull: a user-assigned managed identity with AcrPull on this registry only
+az identity create -g $RG -n id-cc-a1 -l $REGION
+ID_ID=$(az identity show -g $RG -n id-cc-a1 --query id -o tsv)
+PRINCIPAL=$(az identity show -g $RG -n id-cc-a1 --query principalId -o tsv)
+az role assignment create \
+  --assignee-object-id $PRINCIPAL --assignee-principal-type ServicePrincipal \
+  --role AcrPull --scope $(az acr show -n $ACR --query id -o tsv)
+
+az container create -g $RG -n aci-cc-a1 -l $REGION \
+  --image $ACR.azurecr.io/cc-demo:1.0 --os-type Linux \
+  --cpu 1 --memory 1 --ports 8000 --ip-address Public \
+  --restart-policy OnFailure \
+  --acr-identity $ID_ID --assign-identity $ID_ID \
+  --environment-variables PORT=8000 \
+  --secure-environment-variables GREETING="Hello from ACI, configured by a secure variable"
+
+IP=$(az container show -g $RG -n aci-cc-a1 --query ipAddress.ip -o tsv)
+curl -i http://$IP:8000/
+curl -i http://$IP:8000/count
+curl -i http://$IP:8000/healthz
+az container logs -g $RG -n aci-cc-a1
+
+# The secure variable through the control plane
+az container show -g $RG -n aci-cc-a1 --query "containers[0].environmentVariables" -o json
+
+# Clean up
+az group delete -n $RG --yes --no-wait
+```
+
+### What the evidence shows
+
+| File | Shows |
+|:--|:--|
+| [`evidence/c1-acr.txt`](evidence/c1-acr.txt) | `cc-demo:1.0` in the registry, with the same digest the push printed |
+| [`evidence/c2-aci.txt`](evidence/c2-aci.txt) | The container group `Running` with public IP `4.165.207.37`, pulling with a `UserAssigned` identity |
+| [`evidence/c3-request.txt`](evidence/c3-request.txt) | `200` from all three endpoints over the public IP, the matching lines in `az container logs`, and the counter back at 1 after a restart |
+| [`evidence/c4-secure-var.txt`](evidence/c4-secure-var.txt) | `GREETING` reads `null` through the control plane, while `PORT`, a plain variable, shows its value |
+
+The response to `/` shows the greeting from the secure variable, so the value reached the
+process even though `az container show` cannot read it back.
+
+### Decisions
+
+- **Pull authentication: managed identity, not the admin user.** The admin user would put
+  a registry password into the container group's definition and into whatever script
+  created it. With a user-assigned identity holding `AcrPull` on this one registry, there
+  is no secret to leak or rotate, and the role cannot push or delete images. The push used
+  the short-lived token from my own `az login`, so no credential exists anywhere in the
+  repository.
+- **Secure variable for the greeting.** It is not a real secret, but it is the
+  configuration value the app reads, so it shows the mechanism: a secure value is set at
+  creation and then written only into the container, not returned by the control plane.
+  `PORT` stays a plain variable for contrast. A real secret would still be better in Key
+  Vault, read with the same managed identity, so that rotating it does not mean recreating
+  the container group.
+- **No volume in ACI, on purpose.** `/count` writes to `/data` inside the container. The
+  evidence shows the count back at 1 after `az container restart`: the ACI filesystem is
+  ephemeral. Keeping the count would need an Azure Files share mounted at `/data`, or,
+  better, state moved out of the container into a database.
 
 ## Before this went to production
 
