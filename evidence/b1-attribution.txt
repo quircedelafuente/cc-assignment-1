@@ -1,0 +1,31 @@
+# Where the ~11 MB between B (single-stage slim) and C (multi-stage) goes.
+# Measured inside the built images on 14 Dec 2026.
+
+$ docker run --rm --entrypoint sh cc-demo:b -c "du -sh /usr/local/lib/python3.12/site-packages/pip/__pycache__ ..."
+pip bytecode (pip/**/__pycache__):
+4.5M	total
+pip HTTP cache (/root/.cache/pip):
+1.4M	/root/.cache/pip
+flask and its dependencies (site-packages minus pip, setuptools, wheel):
+5.6M	total
+stdlib bytecode newer than the base image (compiled during pip install):
+4.3M	total
+
+$ docker run --rm --entrypoint sh cc-demo:c -c "du -sh /opt/venv ..."
+/opt/venv (flask and dependencies, no pip):
+5.7M	/opt/venv
+pip cache in C:
+absent
+
+$ docker history cc-demo:b --format "{{.Size}}\t{{.CreatedBy}}" | head -3
+0B	CMD ["python" "app.py"]
+0B	EXPOSE [8000/tcp]
+12.3kB	COPY app.py . # buildkit
+
+$ docker history cc-demo:c --format "{{.Size}}\t{{.CreatedBy}}" | head -6
+0B	CMD ["python" "app.py"]
+0B	EXPOSE 8000/tcp
+0B	VOLUME [/data]
+0B	USER app
+12.3kB	COPY --chown=app:app app.py . # buildkit
+8.19kB	WORKDIR /app

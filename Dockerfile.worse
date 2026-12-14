@@ -1,6 +1,7 @@
-# B3 evidence only: the real Dockerfile with ONE change - the whole build context is
-# copied before the dependencies are installed. Any edit to app.py now invalidates the
-# pip install layer and everything after it.
+# B3 evidence only: the real Dockerfile with one structural change - app.py is copied
+# into the build stage together with requirements.txt, before the dependencies are
+# installed (and the runtime stage takes app.py from there). Any edit to app.py now
+# invalidates the pip install layer and everything after it.
 FROM python:3.12.12-slim-bookworm AS build
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1

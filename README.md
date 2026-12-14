@@ -18,11 +18,12 @@ are therefore arm64 sizes; the image deployed to ACI was built with
 ## Build and run it locally
 
 ```bash
-git clone <this-repo-url> cc-assignment-1 && cd cc-assignment-1
+git clone https://github.com/quircedelafuente/cc-assignment-1.git cc-assignment-1 && cd cc-assignment-1
 docker build -t cc-demo:1.0 .
 docker volume create cc-demo-data
 docker run -d --name cc-demo -p 8080:8000 -v cc-demo-data:/data \
   -e GREETING="Hola desde Segovia" cc-demo:1.0
+until curl -sf localhost:8080/healthz >/dev/null; do sleep 0.5; done   # wait for Flask to start
 curl localhost:8080/ && curl localhost:8080/count && curl localhost:8080/healthz
 ```
 
@@ -41,6 +42,7 @@ stopped, and a new one is started on the same volume):
 curl localhost:8080/count            # {"count":2,...}
 docker rm -f cc-demo
 docker run -d --name cc-demo -p 8080:8000 -v cc-demo-data:/data cc-demo:1.0
+until curl -sf localhost:8080/healthz >/dev/null; do sleep 0.5; done
 curl localhost:8080/count            # {"count":3,...}  - the volume kept the state
 docker exec cc-demo id               # uid=10001(app) gid=10001(app)
 ```
@@ -90,7 +92,11 @@ including the GREETING override, the non-root uid and the volume test, is in
 Sizes are the sum of each image's layers from `docker history` (uncompressed). Docker 29
 with the containerd image store shows a larger `DISK USAGE` column in `docker image ls`
 (1.49 GB / 234 MB / 219 MB) because it also counts the compressed blobs it keeps; the
-layer sums are what the question is about, and both orderings agree.
+layer sums are what the question is about, and both orderings agree. The `CONTENT SIZE`
+column (377 MB / 50.9 MB / 46.7 MB), which is also what `docker image inspect --format
+'{{.Size}}'` returns here, is the compressed size a registry would store and a pull would
+download: in those terms A → B saves about 326 MB and B → C about 4.2 MB, the same
+conclusion.
 
 | Build | Base | Stages | Size |
 |:--|:--|--:|--:|
@@ -101,7 +107,7 @@ layer sums are what the question is about, and both orderings agree.
 | Step | Saves | What left the image |
 |:--|--:|:--|
 | A → B | ≈ 927 MB | The build toolchain baked into the full base: compilers and `-dev` headers (592 MB layer), version-control and network tools (200 MB + 52 MB layers), and a fuller Debian root filesystem and Python install |
-| B → C | ≈ 11 MB | What running pip leaves behind: pip's own bytecode (4.5 MB), standard-library bytecode compiled during the install (4.3 MB) and pip's HTTP cache (1.4 MB) |
+| B → C | ≈ 11 MB | What running pip leaves behind: pip's own bytecode (4.5 MB), standard-library bytecode compiled during the install (4.3 MB) and pip's HTTP cache (1.4 MB), measured in [`evidence/b1-attribution.txt`](evidence/b1-attribution.txt) |
 
 Evidence (`evidence/b1-sizes.txt`, abridged to the layers that differ):
 
@@ -128,7 +134,7 @@ Evidence (`evidence/b1-sizes.txt`, abridged to the layers that differ):
 ```
 
 **Attribution.** The two savings are not remotely the same size. A → B removes about
-927 MB, roughly 84 % of image A, and almost all of it is in the base image's own layers:
+927 MB, roughly 83 % of image A, and almost all of it is in the base image's own layers:
 the single biggest one (592 MB) is the `buildpack-deps` layer with `gcc`, `make` and
 dozens of `lib*-dev` header packages, and two more (200 MB and 52 MB) add `git`, `ssh`,
 `curl` and `wget`. Those exist so that `pip install` can compile packages from source.
@@ -137,7 +143,7 @@ pre-built wheel for linux/arm64, so the `pip install` layer is 16.9 MB on both b
 full base was paying for a compiler that never ran.
 
 B → C removes about 11 MB, a 6 % trim, and it is not where I expected it to be. The
-dependencies themselves are the same in B and C (≈ 5.9 MB including their bytecode).
+dependencies themselves are the same in B and C (≈ 5.7 MB including their bytecode).
 What disappears is the residue of *running* pip inside the final image: when pip
 executes it compiles its own modules to `.pyc` (4.5 MB in B's layer), it imports parts
 of the standard library and writes their bytecode too (4.3 MB), and it keeps a download
@@ -145,7 +151,7 @@ cache in `/root/.cache/pip` (1.4 MB). In C all of that happens in the build stag
 thrown away. pip itself is still in C, because it is part of the slim base image; a
 multi-stage build cannot remove what the base ships, only what your own build adds.
 
-So the base image did almost all of the work. Choosing slim over full was worth ~85×
+So the base image did almost all of the work. Choosing slim over full was worth ~84×
 more than adding a second stage.
 
 **Generalising.** The B → C saving becomes very large when the *build* needs a heavy
@@ -192,7 +198,7 @@ dependency install and the venv copy are reused as they are.
 
 ### B3 — making the cache worse
 
-`Dockerfile.worse` is my Dockerfile with one change: the build stage copies the source
+`Dockerfile.worse` is my Dockerfile with one structural change: the build stage copies the source
 together with the requirements, *before* installing the dependencies:
 
 ```dockerfile
@@ -216,7 +222,7 @@ built again (`evidence/b3-cache.txt`):
 #12 [runtime 5/5] COPY --from=build --chown=app:app /app.py .         DONE 0.1s
 ```
 
-Side by side with B2: one rebuilt step there, four here. Because `app.py` is now part of
+Side by side with B2: one rebuilt step there, five here. Because `app.py` is now part of
 the `COPY` that precedes `pip install`, editing it changes that layer's checksum, which
 invalidates the install and every layer after it in the stage. The venv copy in the
 runtime stage is rebuilt as well, because the venv it copies is a new layer (the fresh
@@ -296,10 +302,11 @@ az group delete -n $RG --yes --no-wait
 
 | File | Shows |
 |:--|:--|
-| [`evidence/c1-acr.txt`](evidence/c1-acr.txt) | `cc-demo:1.0` in the registry, with the same digest the push printed |
-| [`evidence/c2-aci.txt`](evidence/c2-aci.txt) | The container group `Running` with public IP `4.165.207.37`, pulling with a `UserAssigned` identity |
+| [`evidence/c1-acr.txt`](evidence/c1-acr.txt) | `cc-demo:1.0` in the registry, with digest `sha256:8bff3b5d…`, the same one `docker push` printed (both in the file) |
+| [`evidence/c2-aci.txt`](evidence/c2-aci.txt) | The container group `Running` with public IP `4.165.207.37`, with the `UserAssigned` identity attached (the same one passed to `--acr-identity` in the create command) |
 | [`evidence/c3-request.txt`](evidence/c3-request.txt) | `200` from all three endpoints over the public IP, the matching lines in `az container logs`, and the counter back at 1 after a restart |
 | [`evidence/c4-secure-var.txt`](evidence/c4-secure-var.txt) | `GREETING` reads `null` through the control plane, while `PORT`, a plain variable, shows its value |
+| [`evidence/c5-cleanup.txt`](evidence/c5-cleanup.txt) | The resource group deleted: `az group exists` returns `false` |
 
 The response to `/` shows the greeting from the secure variable, so the value reached the
 process even though `az container show` cannot read it back.

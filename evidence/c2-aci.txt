@@ -15,3 +15,6 @@ $ az container show -g rg-cc-a1-quirce -n aci-cc-a1 --query "{name:name,state:in
   "registry": "crcca1quirce4654.azurecr.io",
   "state": "Running"
 }
+
+# note: "memoryGb": null is a typo in my --query (Azure's field is memoryInGb, not memoryInGB);
+# the container group was created with --memory 1, see the az container create command in the README.

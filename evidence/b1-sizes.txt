@@ -4,7 +4,8 @@ cc-demo:a   6088ca0c075f       1.49GB          377MB
 cc-demo:b   039e6e99c54f        234MB         50.9MB        
 cc-demo:c   729469de3820        219MB         46.7MB        
 
-$ docker image inspect --format "{{.Size}}" (bytes, uncompressed)
+$ docker image inspect --format "{{.Size}}"
+# note: with the containerd image store this is the compressed content size (it matches CONTENT SIZE above), not the uncompressed layer sum
 cc-demo:a 376543068
 cc-demo:b 50938106
 cc-demo:c 46692126
